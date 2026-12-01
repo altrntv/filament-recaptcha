@@ -25,7 +25,8 @@ it('sends an Enterprise assessment and returns success for a valid token', funct
 
     Http::fake([
         RECAPTCHA_ASSESSMENT_URL . '?*' => function (Request $request, array $options) {
-            expect($options['connect_timeout'])->toBe(3)
+            expect($options['laravel_data'])->toBe([])
+                ->and($options['connect_timeout'])->toBe(3)
                 ->and($options['timeout'])->toEqual(7);
 
             return Http::response(['tokenProperties' => ['valid' => true]]);

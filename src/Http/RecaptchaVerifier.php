@@ -81,6 +81,8 @@ class RecaptchaVerifier
                 'transportOptions' => [
                     'restOptions' => [
                         'connect_timeout' => (int) config('filament-recaptcha.connect_timeout'),
+                        // Older Laravel middleware expects this option and reads JSON from the request body.
+                        'laravel_data' => [],
                     ],
                 ],
             ]);
