@@ -36,7 +36,7 @@ class CodeMultiFactorProvider implements MultiFactorAuthenticationProvider
         return [
             TextInput::make('code')
                 ->required()
-                ->rule(fn (): Closure => function (string $attribute, mixed $value, Closure $fail): void {
+                ->rule(fn(): Closure => function (string $attribute, mixed $value, Closure $fail): void {
                     if ($value !== self::CODE) {
                         $fail('Invalid code.');
                     }

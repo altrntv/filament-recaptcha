@@ -38,7 +38,6 @@ class TestCase extends Orchestra
         parent::tearDown();
     }
 
-
     protected function getPackageProviders($app): array
     {
         return [

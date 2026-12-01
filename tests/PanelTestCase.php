@@ -2,6 +2,8 @@
 
 namespace Altrntv\FilamentRecaptcha\Tests;
 
+use Altrntv\FilamentRecaptcha\Tests\Fixtures\AdminPanelProvider;
+use Altrntv\FilamentRecaptcha\Tests\Fixtures\User;
 use BladeUI\Heroicons\BladeHeroiconsServiceProvider;
 use BladeUI\Icons\BladeIconsServiceProvider;
 use Filament\Actions\ActionsServiceProvider;
@@ -14,8 +16,6 @@ use Filament\Schemas\SchemasServiceProvider;
 use Filament\Support\SupportServiceProvider;
 use Filament\Tables\TablesServiceProvider;
 use Filament\Widgets\WidgetsServiceProvider;
-use Altrntv\FilamentRecaptcha\Tests\Fixtures\AdminPanelProvider;
-use Altrntv\FilamentRecaptcha\Tests\Fixtures\User;
 use Illuminate\Support\Facades\Hash;
 use Livewire\LivewireServiceProvider;
 use RyanChandler\BladeCaptureDirective\BladeCaptureDirectiveServiceProvider;

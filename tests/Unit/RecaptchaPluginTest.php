@@ -32,7 +32,7 @@ it('is configured fluently', function (): void {
         ->protectPasswordReset()
         ->theme('dark')
         ->language('en')
-        ->enabled(fn (): bool => true);
+        ->enabled(fn(): bool => true);
 
     expect($plugin)
         ->shouldProtectLogin()->toBeFalse()
