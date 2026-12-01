@@ -1,6 +1,7 @@
 {
     "name": "altrntv/filament-recaptcha",
     "description": "Google reCAPTCHA for Filament v4 and v5",
+    "license": "MIT",
     "keywords": [
         "filament",
         "filamentphp",
@@ -10,13 +11,6 @@
         "google-recaptcha",
         "recaptcha"
     ],
-    "homepage": "https://github.com/altrntv/filament-recaptcha",
-    "support": {
-        "issues": "https://github.com/altrntv/filament-recaptcha/issues",
-        "source": "https://github.com/altrntv/filament-recaptcha",
-        "security": "https://github.com/altrntv/filament-recaptcha/security/policy"
-    },
-    "license": "MIT",
     "authors": [
         {
             "name": "Pavel Dykin",
@@ -24,6 +18,12 @@
             "homepage": "https://github.com/altrntv"
         }
     ],
+    "homepage": "https://github.com/altrntv/filament-recaptcha",
+    "support": {
+        "issues": "https://github.com/altrntv/filament-recaptcha/issues",
+        "source": "https://github.com/altrntv/filament-recaptcha",
+        "security": "https://github.com/altrntv/filament-recaptcha/security/policy"
+    },
     "require": {
         "php": "^8.2",
         "filament/filament": "^4.0 || ^5.0",
@@ -46,6 +46,8 @@
         "pestphp/pest-plugin-livewire": "^4.0 || ^5.0",
         "rector/rector": "^2.0"
     },
+    "minimum-stability": "stable",
+    "prefer-stable": true,
     "autoload": {
         "psr-4": {
             "Altrntv\\FilamentRecaptcha\\": "src/"
@@ -56,8 +58,25 @@
             "Altrntv\\FilamentRecaptcha\\Tests\\": "tests/"
         }
     },
+    "config": {
+        "allow-plugins": {
+            "composer/package-versions-deprecated": true,
+            "ergebnis/composer-normalize": true,
+            "pestphp/pest-plugin": true,
+            "phpstan/extension-installer": true
+        },
+        "sort-packages": true
+    },
+    "extra": {
+        "laravel": {
+            "providers": [
+                "Altrntv\\FilamentRecaptcha\\FilamentRecaptchaServiceProvider"
+            ]
+        }
+    },
     "scripts": {
         "post-autoload-dump": "@php ./vendor/bin/testbench package:discover --ansi",
+        "analyse": "phpstan analyse --ansi",
         "ci": [
             "@normalize-composer-test",
             "@rector-test",
@@ -70,31 +89,12 @@
             "@refactor",
             "@lint"
         ],
+        "lint": "pint",
         "normalize-composer": "@composer normalize --ansi",
         "normalize-composer-test": "@composer normalize --dry-run --ansi",
-        "analyse": "phpstan analyse --ansi",
-        "lint": "pint",
         "refactor": "rector",
         "test": "pest",
         "test:lint": "pint --test",
         "test:refactor": "rector --dry-run"
-    },
-    "extra": {
-        "laravel": {
-            "providers": [
-              "Altrntv\\FilamentRecaptcha\\FilamentRecaptchaServiceProvider"
-            ]
-        }
-    },
-    "config": {
-        "sort-packages": true,
-        "allow-plugins": {
-            "composer/package-versions-deprecated": true,
-            "ergebnis/composer-normalize": true,
-            "pestphp/pest-plugin": true,
-            "phpstan/extension-installer": true
-        }
-    },
-    "minimum-stability": "stable",
-    "prefer-stable": true
+    }
 }
