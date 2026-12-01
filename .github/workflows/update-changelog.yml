@@ -1,0 +1,80 @@
+name: 'Changelog'
+
+# Every published release lands in CHANGELOG.md: the release notes become a
+# new section on top, committed back to the branch the release was cut from.
+#
+# The release notes are the source — write them in the GitHub release (or use
+# "Generate release notes", grouped by .github/release.yml) and do NOT edit
+# CHANGELOG.md by hand for a release.
+
+on:
+  release:
+    types: [published]
+
+# A release event should update the changelog exactly once; never cancel a
+# push-back that is already in flight.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.release.tag_name }}
+  cancel-in-progress: false
+
+# Least privilege at the workflow scope; the job below grants only what it needs.
+permissions: {}
+
+jobs:
+  update:
+    name: update
+    runs-on: ubuntu-latest
+    # A pre-release is not a version anyone should read about in the changelog.
+    if: ${{ !github.event.release.prerelease }}
+    timeout-minutes: 5
+    # Scoped to the single job that pushes the CHANGELOG commit back.
+    permissions:
+      contents: write # push the CHANGELOG commit back to the release branch
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The branch the release was cut from (1.x, 2.x, ...), not a
+          # hard-coded one: a package keeps one branch per major version.
+          ref: ${{ github.event.release.target_commitish }}
+          # This job pushes the CHANGELOG commit back, so the GITHUB_TOKEN must
+          # stay configured in git for git-auto-commit-action.
+          persist-credentials: true # zizmor: ignore[artipacked]
+
+      # The action's Docker image is built from an unpinned `php:cli-alpine`, which
+      # moved to PHP 8.6 without mbstring (stefanzweifel/changelog-updater-action#52)
+      # and broke every release. Its PHAR runs here on a pinned PHP instead: the same
+      # tool at the same commit (v1.12.0), checked against its SHA-256.
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
+        with:
+          php-version: '8.4'
+          extensions: mbstring
+          coverage: none
+
+      - name: Update CHANGELOG
+        env:
+          RELEASE_NOTES: ${{ github.event.release.body }}
+          LATEST_VERSION: ${{ github.event.release.tag_name }}
+          UPDATER_URL: https://raw.githubusercontent.com/stefanzweifel/changelog-updater-action/a938690fad7edf25368f37e43a1ed1b34303eb36/changelog-updater
+          UPDATER_SHA256: 236cd787c8dd1203c1c8ad298a23edba1075172d6232a819483f77efce09c80f
+        run: |
+          updater="$RUNNER_TEMP/changelog-updater"
+          curl -fsSL --retry 3 --retry-all-errors -o "$updater" "$UPDATER_URL"
+          echo "$UPDATER_SHA256  $updater" | sha256sum -c -
+          php -d error_reporting='E_ALL & ~E_DEPRECATED' "$updater" update \
+            --release-notes="$RELEASE_NOTES" \
+            --latest-version="$LATEST_VERSION" \
+            --path-to-changelog=CHANGELOG.md \
+            --compare-url-target-revision=HEAD \
+            --write \
+            --no-interaction
+
+      - name: Commit updated CHANGELOG
+        # zizmor: ignore[superfluous-actions] deliberate: the dedicated action commits and pushes CHANGELOG.md with the persisted token
+        uses: stefanzweifel/git-auto-commit-action@d0b01107b5db882071f96de5dd4b54961ea93f4c # v7.2.1
+        with:
+          branch: ${{ github.event.release.target_commitish }}
+          commit_message: 'docs: update CHANGELOG for ${{ github.event.release.tag_name }}'
+          file_pattern: CHANGELOG.md
