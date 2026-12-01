@@ -3,6 +3,7 @@
 namespace Altrntv\FilamentRecaptcha\Tests;
 
 use Altrntv\FilamentRecaptcha\FilamentRecaptchaServiceProvider;
+use Altrntv\FilamentRecaptcha\Testing\FakesAssessmentTransport;
 use ErrorException;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
 use Orchestra\Testbench\Concerns\WithWorkbench;
@@ -16,6 +17,8 @@ class TestCase extends Orchestra
     protected function setUp(): void
     {
         parent::setUp();
+
+        FakesAssessmentTransport::install();
 
         // Laravel only logs deprecations. Fail the test when the package's OWN
         // code triggers one, so it is fixed before the next PHP / Laravel /

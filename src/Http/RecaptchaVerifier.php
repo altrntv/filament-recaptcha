@@ -4,13 +4,11 @@ namespace Altrntv\FilamentRecaptcha\Http;
 
 use Google\ApiCore\ApiException;
 use Google\ApiCore\ValidationException;
-use Google\Auth\HttpHandler\HttpHandlerFactory;
 use Google\Cloud\RecaptchaEnterprise\V1\Assessment;
 use Google\Cloud\RecaptchaEnterprise\V1\Client\RecaptchaEnterpriseServiceClient;
 use Google\Cloud\RecaptchaEnterprise\V1\CreateAssessmentRequest;
 use Google\Cloud\RecaptchaEnterprise\V1\Event;
 use GuzzleHttp\Exception\ConnectException;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 class RecaptchaVerifier
@@ -59,16 +57,12 @@ class RecaptchaVerifier
         $client = null;
 
         try {
-            // Use Laravel's HTTP handler stack so assessments also respect application HTTP fakes.
-            $client = new RecaptchaEnterpriseServiceClient([
-                'apiKey' => $apiKey,
-                'transport' => 'rest',
-                'disableRetries' => true,
-                'logger' => false,
-                'transportConfig' => [
-                    'rest' => [
-                        'httpHandler' => [HttpHandlerFactory::build(Http::buildClient(), logger: false), 'async'],
-                    ],
+            $client = app()->makeWith(RecaptchaEnterpriseServiceClient::class, [
+                'options' => [
+                    'apiKey' => $apiKey,
+                    'transport' => 'rest',
+                    'disableRetries' => true,
+                    'logger' => false,
                 ],
             ]);
 
@@ -76,16 +70,7 @@ class RecaptchaVerifier
                 ->setParent(RecaptchaEnterpriseServiceClient::projectName($project))
                 ->setAssessment((new Assessment)->setEvent($event));
 
-            $response = $client->createAssessment($request, [
-                'timeoutMillis' => (int) config('filament-recaptcha.timeout') * 1000,
-                'transportOptions' => [
-                    'restOptions' => [
-                        'connect_timeout' => (int) config('filament-recaptcha.connect_timeout'),
-                        // Older Laravel middleware expects this option and reads JSON from the request body.
-                        'laravel_data' => [],
-                    ],
-                ],
-            ]);
+            $response = $client->createAssessment($request);
 
             return ['success' => $response->getTokenProperties()?->getValid() === true];
         } catch (ApiException $exception) {

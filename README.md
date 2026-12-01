@@ -60,8 +60,6 @@ public function panel(Panel $panel): Panel
 | `RECAPTCHA_THEME` | `auto` | Follows Filament's theme. Use `light` or `dark` to fix the widget theme. |
 | `RECAPTCHA_LANGUAGE` | Unset | Lets Google detect the language by default. Set a language code such as `en` or `fr` to override it. |
 | `RECAPTCHA_RESET_EVENT` | `recaptcha-reset` | Livewire event that resets the widget and clears its token. |
-| `RECAPTCHA_CONNECT_TIMEOUT` | `5` | Connection timeout for the assessment request, in seconds. |
-| `RECAPTCHA_TIMEOUT` | `10` | Total timeout for the assessment request, in seconds. |
 
 Set panel-level overrides with `RecaptchaPlugin::make()->theme('dark')->language('en')`. A `Recaptcha` field can override those values with its own `theme()` and `language()` methods and listen for a custom event via `resetEvent()`.
 

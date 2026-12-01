@@ -18,19 +18,9 @@ beforeEach(function (): void {
 
 it('sends an Enterprise assessment and returns success for a valid token', function (): void {
     request()->headers->set('User-Agent', 'Test Browser');
-    config([
-        'filament-recaptcha.connect_timeout' => 3,
-        'filament-recaptcha.timeout' => 7,
-    ]);
 
     Http::fake([
-        RECAPTCHA_ASSESSMENT_URL . '?*' => function (Request $request, array $options) {
-            expect($options['laravel_data'])->toBe([])
-                ->and($options['connect_timeout'])->toBe(3)
-                ->and($options['timeout'])->toEqual(7);
-
-            return Http::response(['tokenProperties' => ['valid' => true]]);
-        },
+        RECAPTCHA_ASSESSMENT_URL . '?*' => Http::response(['tokenProperties' => ['valid' => true]]),
     ]);
 
     expect(app(RecaptchaVerifier::class)->verify('valid-token', '127.0.0.1'))

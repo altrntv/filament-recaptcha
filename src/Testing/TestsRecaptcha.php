@@ -146,6 +146,8 @@ class TestsRecaptcha
             'filament-recaptcha.api_key' => 'test-api-key',
         ]);
 
+        FakesAssessmentTransport::install();
+
         Http::fake([
             RecaptchaVerifier::assessmentUrl($project) . '?*' => Http::response([
                 'tokenProperties' => ['valid' => $valid],
