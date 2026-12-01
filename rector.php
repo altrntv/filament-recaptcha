@@ -3,6 +3,7 @@
 use Rector\Config\RectorConfig;
 use Rector\Php71\Rector\FuncCall\RemoveExtraParametersRector;
 use Rector\Php81\Rector\Array_\ArrayToFirstClassCallableRector;
+use RectorLaravel\Rector\MethodCall\ContainerBindConcreteWithClosureOnlyRector;
 
 return RectorConfig::configure()
     ->withPaths([
@@ -29,4 +30,5 @@ return RectorConfig::configure()
         RemoveExtraParametersRector::class => [
             __DIR__ . '/src/Testing/TestsRecaptcha.php',
         ],
+        ContainerBindConcreteWithClosureOnlyRector::class,
     ]);

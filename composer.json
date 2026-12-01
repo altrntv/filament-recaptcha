@@ -80,7 +80,7 @@
         "analyse": "phpstan analyse --ansi",
         "ci": [
             "@normalize-composer-test",
-            "@rector-test",
+            "@test:refactor",
             "@test:lint",
             "@analyse",
             "@test"
