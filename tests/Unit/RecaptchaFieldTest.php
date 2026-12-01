@@ -23,7 +23,7 @@ it('validates the field token against a reCAPTCHA Enterprise assessment', functi
     $url = RecaptchaVerifier::assessmentUrl('test-project');
 
     Http::fake([
-        $url => Http::response(['tokenProperties' => ['valid' => $valid]]),
+        $url . '?*' => Http::response(['tokenProperties' => ['valid' => $valid]]),
     ]);
 
     $field = Recaptcha::make('g-recaptcha-response');
@@ -39,8 +39,8 @@ it('validates the field token against a reCAPTCHA Enterprise assessment', functi
         );
 
     Http::assertSent(fn(Request $request): bool => $request->method() === 'POST'
-        && $request->url() === $url
-        && $request->hasHeader('X-Goog-Api-Key', 'test-api-key')
+        && str_starts_with($request->url(), $url . '?')
+        && $request->toPsrRequest()->getHeaderLine('X-Goog-Api-Key') === 'test-api-key'
         && $request['event']['token'] === 'test-token'
         && $request['event']['siteKey'] === 'test-site-key');
 })->with([

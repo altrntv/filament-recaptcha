@@ -18,18 +18,27 @@ beforeEach(function (): void {
 
 it('sends an Enterprise assessment and returns success for a valid token', function (): void {
     request()->headers->set('User-Agent', 'Test Browser');
+    config([
+        'filament-recaptcha.connect_timeout' => 3,
+        'filament-recaptcha.timeout' => 7,
+    ]);
 
     Http::fake([
-        RECAPTCHA_ASSESSMENT_URL => Http::response(['tokenProperties' => ['valid' => true]]),
+        RECAPTCHA_ASSESSMENT_URL . '?*' => function (Request $request, array $options) {
+            expect($options['connect_timeout'])->toBe(3)
+                ->and($options['timeout'])->toEqual(7);
+
+            return Http::response(['tokenProperties' => ['valid' => true]]);
+        },
     ]);
 
     expect(app(RecaptchaVerifier::class)->verify('valid-token', '127.0.0.1'))
         ->toBe(['success' => true]);
 
     Http::assertSent(fn(Request $request): bool => $request->method() === 'POST'
-        && $request->url() === RECAPTCHA_ASSESSMENT_URL
-        && $request->hasHeader('X-Goog-Api-Key', 'test-api-key')
-        && $request['event'] === [
+        && str_starts_with($request->url(), RECAPTCHA_ASSESSMENT_URL . '?')
+        && $request->toPsrRequest()->getHeaderLine('X-Goog-Api-Key') === 'test-api-key'
+        && $request['event'] == [
             'token' => 'valid-token',
             'siteKey' => 'test-site-key',
             'userIpAddress' => '127.0.0.1',
@@ -38,18 +47,19 @@ it('sends an Enterprise assessment and returns success for a valid token', funct
     Http::assertSentCount(1);
 });
 
-it('returns failure when the assessment rejects the token', function (): void {
+it('returns failure when the assessment does not confirm the token', function (array $assessment): void {
     Http::fake([
-        RECAPTCHA_ASSESSMENT_URL => Http::response([
-            'tokenProperties' => ['valid' => false, 'invalidReason' => 'DUPE'],
-        ]),
+        RECAPTCHA_ASSESSMENT_URL . '?*' => Http::response($assessment),
     ]);
 
     expect(app(RecaptchaVerifier::class)->verify('used-token'))
         ->toBe(['success' => false]);
 
     Http::assertSentCount(1);
-});
+})->with([
+    'invalid token' => [['tokenProperties' => ['valid' => false]]],
+    'missing token properties' => [['name' => 'projects/test-project/assessments/test-assessment']],
+]);
 
 it('rejects a blank token without sending an assessment', function (?string $token): void {
     Http::fake([]);
@@ -93,7 +103,7 @@ it('returns an internal error for incomplete configuration', function (string $k
 
 it('returns an internal error when the assessment endpoint responds with an HTTP error', function (): void {
     Http::fake([
-        RECAPTCHA_ASSESSMENT_URL => Http::response(status: 503),
+        RECAPTCHA_ASSESSMENT_URL . '?*' => Http::response(['error' => ['code' => 503, 'status' => 'UNAVAILABLE', 'message' => 'Unavailable']], 503),
     ]);
 
     expect(app(RecaptchaVerifier::class)->verify('test-token'))
@@ -104,7 +114,7 @@ it('returns an internal error when the assessment endpoint responds with an HTTP
 
 it('returns an internal error when the assessment connection fails', function (): void {
     Http::fake([
-        RECAPTCHA_ASSESSMENT_URL => Http::failedConnection(),
+        RECAPTCHA_ASSESSMENT_URL . '?*' => Http::failedConnection(),
     ]);
 
     expect(app(RecaptchaVerifier::class)->verify('test-token'))

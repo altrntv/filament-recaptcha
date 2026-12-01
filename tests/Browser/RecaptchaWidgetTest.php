@@ -49,7 +49,7 @@ beforeEach(function (): void {
 function fakeWidgetAssessment(bool $valid): void
 {
     Http::fake([
-        RecaptchaVerifier::assessmentUrl(TestsRecaptcha::PROJECT_ID) => fn(Request $request) => Http::response([
+        RecaptchaVerifier::assessmentUrl(TestsRecaptcha::PROJECT_ID) . '?*' => fn(Request $request) => Http::response([
             'tokenProperties' => [
                 'valid' => $valid && $request['event']['token'] === TestsRecaptcha::DUMMY_TOKEN,
             ],

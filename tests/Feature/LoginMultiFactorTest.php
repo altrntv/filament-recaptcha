@@ -23,7 +23,7 @@ beforeEach(function (): void {
 
     Http::preventStrayRequests();
     Http::fake([
-        RecaptchaVerifier::assessmentUrl('test-project') => function (Request $request) {
+        RecaptchaVerifier::assessmentUrl('test-project') . '?*' => function (Request $request) {
             static $verifiedTokens = [];
 
             $token = $request['event']['token'];

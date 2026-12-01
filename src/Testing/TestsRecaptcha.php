@@ -147,7 +147,7 @@ class TestsRecaptcha
         ]);
 
         Http::fake([
-            RecaptchaVerifier::assessmentUrl($project) => Http::response([
+            RecaptchaVerifier::assessmentUrl($project) . '?*' => Http::response([
                 'tokenProperties' => ['valid' => $valid],
             ]),
         ]);

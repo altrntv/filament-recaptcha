@@ -2,7 +2,14 @@
 
 namespace Altrntv\FilamentRecaptcha\Http;
 
-use Illuminate\Http\Client\ConnectionException;
+use Google\ApiCore\ApiException;
+use Google\ApiCore\ValidationException;
+use Google\Auth\HttpHandler\HttpHandlerFactory;
+use Google\Cloud\RecaptchaEnterprise\V1\Assessment;
+use Google\Cloud\RecaptchaEnterprise\V1\Client\RecaptchaEnterpriseServiceClient;
+use Google\Cloud\RecaptchaEnterprise\V1\CreateAssessmentRequest;
+use Google\Cloud\RecaptchaEnterprise\V1\Event;
+use GuzzleHttp\Exception\ConnectException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
@@ -35,36 +42,61 @@ class RecaptchaVerifier
             return ['success' => false, 'error-codes' => ['internal-error']];
         }
 
-        $event = array_filter([
-            'token' => $token,
-            'siteKey' => $siteKey,
-            'userIpAddress' => $remoteIp,
-            'userAgent' => request()->userAgent(),
-        ], filled(...));
+        $event = (new Event)
+            ->setSiteKey($siteKey)
+            ->setToken($token);
+
+        if (filled($remoteIp)) {
+            $event->setUserIpAddress($remoteIp);
+        }
+
+        $userAgent = request()->userAgent();
+
+        if (filled($userAgent)) {
+            $event->setUserAgent($userAgent);
+        }
+
+        $client = null;
 
         try {
-            $response = Http::acceptJson()
-                ->withHeaders(['X-Goog-Api-Key' => $apiKey])
-                ->connectTimeout((int) config('filament-recaptcha.connect_timeout'))
-                ->timeout((int) config('filament-recaptcha.timeout'))
-                ->post(self::assessmentUrl($project), ['event' => $event]);
-        } catch (ConnectionException) {
-            Log::warning('Could not connect to reCAPTCHA Enterprise.');
-
-            return ['success' => false, 'error-codes' => ['internal-error']];
-        }
-
-        if (!$response->successful()) {
-            Log::warning('reCAPTCHA Enterprise rejected the assessment request.', [
-                'http_status' => $response->status(),
+            // Use Laravel's HTTP handler stack so assessments also respect application HTTP fakes.
+            $client = new RecaptchaEnterpriseServiceClient([
+                'apiKey' => $apiKey,
+                'transport' => 'rest',
+                'disableRetries' => true,
+                'logger' => false,
+                'transportConfig' => [
+                    'rest' => [
+                        'httpHandler' => [HttpHandlerFactory::build(Http::buildClient(), logger: false), 'async'],
+                    ],
+                ],
             ]);
 
-            return ['success' => false, 'error-codes' => ['internal-error']];
+            $request = (new CreateAssessmentRequest)
+                ->setParent(RecaptchaEnterpriseServiceClient::projectName($project))
+                ->setAssessment((new Assessment)->setEvent($event));
+
+            $response = $client->createAssessment($request, [
+                'timeoutMillis' => (int) config('filament-recaptcha.timeout') * 1000,
+                'transportOptions' => [
+                    'restOptions' => [
+                        'connect_timeout' => (int) config('filament-recaptcha.connect_timeout'),
+                    ],
+                ],
+            ]);
+
+            return ['success' => $response->getTokenProperties()?->getValid() === true];
+        } catch (ApiException $exception) {
+            Log::warning('reCAPTCHA Enterprise assessment failed.', ['status' => $exception->getStatus()]);
+        } catch (ConnectException) {
+            Log::warning('Could not connect to reCAPTCHA Enterprise.');
+        } catch (ValidationException) {
+            Log::warning('Could not configure the reCAPTCHA Enterprise assessment.');
+        } finally {
+            $client?->close();
         }
 
-        return [
-            'success' => $response->json('tokenProperties.valid') === true,
-        ];
+        return ['success' => false, 'error-codes' => ['internal-error']];
     }
 
     public static function assessmentUrl(string $project): string
